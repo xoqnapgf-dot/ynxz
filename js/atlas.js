@@ -549,7 +549,7 @@ void main(){
     C.restore();
   }
   function drawLegend(C, x0, y0) {
-    const items = [['border', '国界'], ['ghost', '待完善地区界'], ['river', '河流'], ['road', '道路'], ['sea', '航线'], ['m0', '山地'], ['h0', '丘陵'], ['f0', '阔叶林'], ['p0', '针叶林'], ['rift', '时空裂缝']];
+    const items = [['border', '国界'], ['ghost', '未收录地区界'], ['river', '河流'], ['road', '道路'], ['sea', '航线'], ['m0', '山地'], ['h0', '丘陵'], ['f0', '阔叶林'], ['p0', '针叶林'], ['rift', '时空裂缝']];
     C.font = '12px "Noto Serif SC", serif'; C.textBaseline = 'middle'; C.textAlign = 'left';
     const widths = items.map(([, t]) => 30 + C.measureText(t).width + 18), total = widths.reduce((a, b) => a + b, 0) + 70;
     if (total > vw - 40) return;
@@ -736,7 +736,7 @@ void main(){
     b.querySelector('.t').textContent = it.name;
     if (it.art) b.querySelector('.k').textContent = (LOC[it.name]?.kind || '特殊地点').replace('特殊地点', '特殊地点');
     if (!it.art) b.style.fontSize = it.size + 'px';
-    b.setAttribute('aria-label', it.name + (it.ghost ? '（暂无人设，待完善）' : ''));
+    b.setAttribute('aria-label', it.name + (it.ghost ? '（尚未收录）' : ''));
     b.addEventListener('click', e => { e.stopPropagation(); selectItem(it, true, true); });
     b.addEventListener('pointerenter', () => { if (it.state != null && hoverState !== it.state) { hoverState = it.state; invalidate(); } });
     b.addEventListener('pointerleave', () => { if (hoverState === it.state) { hoverState = null; invalidate(); } });
@@ -758,6 +758,7 @@ void main(){
       if (it.art) py += it.art === 'isles' ? 34 * s + 6 : S * ART[it.art] * ART_DROP[it.art] + 3;
       const k = it.art ? 1 : it.ghost ? Math.max(lk, .95) : lk, w = l.w * k, h = l.h * k;
       const box = { x: px - w / 2, y: it.art ? py : py - h / 2, w, h };
+      if (px >= 0 && px <= vw) box.x = clamp(box.x, 4, Math.max(4, vw - w - 4));   // 地名本身在屏幕里时，标签往里收，不让屏幕边缘切掉半个字
       const off = box.x > vw || box.x + box.w < 0 || box.y > vh || box.y + box.h < 0;
       const hit = !off && placed.some(p => box.x < p.x + p.w + 4 && box.x + box.w + 4 > p.x && box.y < p.y + p.h && box.y + box.h > p.y);
       const vis = !off && (!hit || it === selected?.item);
@@ -816,7 +817,7 @@ void main(){
   }
 
   /* ---------------- 交互 ---------------- */
-  let raf = 0;
+  let raf = 0, drawnOnce = false;   // 首帧画完后撤掉「地图加载中」
   function invalidate() { dirty = true; if (!raf) raf = requestAnimationFrame(tick); }
   function tick(t) {
     raf = 0;
@@ -827,7 +828,7 @@ void main(){
       s = Math.exp(ls); cx = f.cx + (to.cx - f.cx) * k; cy = f.cy + (to.cy - f.cy) * k; clampView();
       if (k >= 1) flight = null; dirty = true;
     }
-    if (dirty) { frame(); if (reduced || !fxRunning) drawFx(performance.now()); }
+    if (dirty) { frame(); if (reduced || !fxRunning) drawFx(performance.now()); if (!drawnOnce) { drawnOnce = true; $('atlasLoading')?.classList.add('gone'); } }
     if (flight) raf = requestAnimationFrame(tick);
   }
   function zoomAt(f, px, py) {
@@ -904,7 +905,7 @@ void main(){
   /* ---------------- 搜索 ---------------- */
   const { hide: hideSuggest } = PlaceUI.search($('atlasSearch'), $('atlasSuggest'), [
     ...PlaceUI.baseEntries(),
-    ...items.filter(i => i.ghost).map(i => ({ name: i.name, label: i.name, kind: '暂无人设 · 待完善', canon: false }))
+    ...items.filter(i => i.ghost).map(i => ({ name: i.name, label: i.name, kind: '尚未收录', canon: false }))
   ], e => { const it = itemByName.get(e.name); if (!e.canon && it) { if (!layers.ghosts) setLayer('ghosts', true); selectItem(it, true, true); } else select(e.name, true, true); });
 
   /* ---------------- 图层 ---------------- */

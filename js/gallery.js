@@ -1379,10 +1379,13 @@
       (groups[L] = groups[L] || []).push(item);
     });
     return Object.keys(groups).sort().map(function (L) {
-      return { letter: L, items: groups[L] };
+      return { letter: L, items: groups[L].sort(byName) };
     });
   }
 
+  /* 同一字母内按拼音排序 */
+  function itemName(x) { return x.ch ? x.ch.name : x.name; }
+  function byName(a, b) { return String(itemName(a)).localeCompare(String(itemName(b)), 'zh-Hans-CN'); }
   function renderIndex() {
     var box = $('#galIndex');
     var empty = $('#galEmpty');
@@ -1444,11 +1447,12 @@
   }
 
   /* 卡片：意识形态 */
+  /* 卡片是真链接：长按 / 中键 / Ctrl+点击交给浏览器（新标签、复制链接），普通点击走单页逻辑 */
+  function plainClick(ev) { return !(ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button); }
   function renderIdeologyCard(ideo) {
-    var fig = document.createElement('figure');
+    var fig = document.createElement('a');
     fig.className = 'gal-item';
-    fig.tabIndex = 0;
-    fig.setAttribute('role', 'button');
+    fig.href = 'gallery.html?cat=ideology&open=' + encodeURIComponent(ideo.id);
     fig.setAttribute('aria-label', ideo.name);
     var cCount = (ideo.characters || []).length, coverL = ideoCoverLight(ideo);
     fig.innerHTML =
@@ -1456,44 +1460,35 @@
         ? '<img class="cv-d" src="' + esc(ideoCover(ideo, false)) + '" alt="' + esc(ideo.name) + '" loading="lazy">' +
           (coverL ? '<img class="cv-l" src="' + esc(coverL) + '" alt="" aria-hidden="true" loading="lazy">' : '')
         : '<span class="gal-thumb-empty">暂无图</span>') +
-        (cCount ? '<span class="gal-thumb-badge">' + cCount + ' 角色</span>' : '') +
+        (cCount > 1 ? '<span class="gal-thumb-badge">' + cCount + ' 位角色</span>' : '') +
       '</div>' +
-      '<figcaption class="gal-name">' + esc(ideo.name) + '</figcaption>';
+      '<span class="gal-name">' + esc(ideo.name) + '</span>';
     paintTheme(fig, ideo);
-    fig.addEventListener('click', function () { openIdeology(ideo); });
-    fig.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openIdeology(ideo); }
+    fig.addEventListener('click', function (ev) {
+      if (!plainClick(ev)) return;
+      ev.preventDefault(); openIdeology(ideo);
     });
     return fig;
   }
 
   /* 卡片：角色 */
   function renderCharacterCard(pair) {
-    var fig = document.createElement('figure');
+    var fig = document.createElement('a');
     fig.className = 'gal-item';
-    fig.tabIndex = 0;
-    fig.setAttribute('role', 'button');
-    fig.setAttribute('aria-label', pair.ch.name);
+    fig.href = 'gallery.html?cat=character&open=' + encodeURIComponent(pair.ch.id);
+    fig.setAttribute('aria-label', pair.ch.name + '（' + pair.ideo.name + '）');
     fig.innerHTML =
       '<div class="gal-thumb">' + (chCover(pair)
         ? '<img src="' + esc(chCover(pair)) + '" alt="' + esc(pair.ch.name) + '" loading="lazy">'
         : '<span class="gal-thumb-empty">暂无图</span>') +
         '<span class="gal-sub">' + esc(pair.ideo.name) + '</span>' +
       '</div>' +
-      '<figcaption class="gal-name">' + esc(pair.ch.name) + '</figcaption>';
+      '<span class="gal-name">' + esc(pair.ch.name) + '</span>';
     paintTheme(fig, mergedTheme(pair.ch, pair.ideo));
-    fig.addEventListener('click', function () {
-      /* 触屏无 hover：轻点先浮现意识形态横框，再点才进详情（等效双击） */
-      if (window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches && !fig.classList.contains('show-sub')) {
-        var prev = document.querySelector('.gal-item.show-sub');
-        if (prev && prev !== fig) prev.classList.remove('show-sub');
-        fig.classList.add('show-sub');
-        return;
-      }
-      openCharacter(pair);
-    });
-    fig.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openCharacter(pair); }
+    /* 触屏没有悬停：思潮名常驻在卡图底部（见 gallery.css），一下就进人设 */
+    fig.addEventListener('click', function (ev) {
+      if (!plainClick(ev)) return;
+      ev.preventDefault(); openCharacter(pair);
     });
     return fig;
   }
@@ -1523,7 +1518,7 @@
     box.innerHTML =
       '<nav class="gal-crumbs"><a href="#" id="crumbHome">画廊</a><span class="crumb-sep">›</span><span>' + esc(ideo.name) + '</span></nav>' +
       '<h2 class="gal-detail-name">' + esc(ideo.name) + '</h2>' +
-      '<p class="gal-detail-kind">思潮' + (chs.length ? ' · ' + chs.length + ' 名角色' : '') + '</p>' +
+      '<p class="gal-detail-kind">思潮' + (chs.length ? ' · ' + chs.length + ' 位角色' : '') + '</p>' +
       (ideo.desc ? '<div class="ch-body ideo-desc">' + textHtml(ideo.desc) + '</div>' : '') +
       (chs.length
         ? '<div class="ide-ch-grid">' + chHtml + '</div>'
@@ -1554,14 +1549,38 @@
   /* ============ 详情整页 显示/隐藏 ============ */
   var suppressPush = false;   /* popstate 还原时不再重复写历史 */
 
-  /* 左上角返回键：优先走浏览器历史（浏览位置都在），
-     没有站内历史可退时才降级为直接关闭详情页 */
+  /* 历史深度：画廊写的每条记录带 d（进入画廊后的第几条）。d>0 时上一条一定是画廊自己的，可以放心 history.back() */
+  function histDepth() { var st = history.state; return st && typeof st.d === 'number' ? st.d : 0; }
+  /* 从站内其他页（地图 / 关系 / 搜索…）直接打开详情：返回键回原页，并写明去哪 */
+  var REF_NAME = (function () {
+    try {
+      var r = new URL(document.referrer);
+      if (r.origin !== location.origin) return '';
+      var page = r.pathname.split('/').pop() || 'index.html';
+      if (page === 'gallery.html') return '';
+      return { 'index.html': '首页', 'map.html': '地图', 'relations.html': '关系', 'search.html': '搜索', 'cp.html': 'CP乱炖', 'cp-view.html': 'CP乱炖' }[page] || '上一页';
+    } catch (e) { return ''; }
+  })();
+  function backLabel() {
+    var t = $('#detailBack .detail-back-text'), b = $('#detailBack');
+    var txt = (histDepth() === 0 && REF_NAME) ? '返回' + REF_NAME : '返回';
+    if (t) t.textContent = txt;
+    if (b) b.setAttribute('aria-label', txt);
+  }
+
+  /* 返回键：画廊内部走浏览器历史（浏览位置都在）；从站内别的页深链进来就退回那一页；
+     直接打开链接、无处可退时关掉详情，并替换当前记录，不再新增一条造成后退回环 */
   function backOut() {
-    if (state.canGoBack) {
+    if (histDepth() > 0 || (REF_NAME && history.length > 1)) {
       history.back();
       return;
     }
-    closeDetail();
+    closeDetail(true);
+    try {
+      var u = new URL(window.location.href);
+      u.searchParams.delete('open');
+      history.replaceState({ gal: null, d: 0 }, '', u);
+    } catch (e) {}
   }
 
   /* 返回键显示/隐藏 + 滚动进度保存恢复
@@ -1578,11 +1597,14 @@
   window.addEventListener('scroll', function () {
     if (!currentLayer) return;
     layerScrolls[currentLayer] = window.scrollY || 0;
+    /* 列表的位置另存一份到本次会话：中途刷新也能回到刚才看到的地方 */
+    if (currentLayer.indexOf('list:') === 0) { try { sessionStorage.setItem('gal-y:' + currentLayer, String(window.scrollY || 0)); } catch (e) {} }
   }, { passive: true });
 
   function showBackBtn(on) {
     var b = $('#detailBack');
     if (b) b.hidden = !on;
+    if (on) backLabel();
   }
 
   /* 恢复滚动：一次性，等一帧布局稳定后滚到位即可，绝不循环（循环会在滚不到
@@ -1592,12 +1614,13 @@
     setTimeout(function () { window.scrollTo({ top: target, behavior: 'auto' }); }, 60);
   }
 
+  var replaceNext = false;   /* 从地点志浮层点进角色：用新角色替换浮层那条记录，不先退再进 */
   function pushDetail(kind, id) {
     var u = new URL(window.location.href);
     u.searchParams.set('cat', kind || state.cat);
     if (id) u.searchParams.set('open', id); else u.searchParams.delete('open');
-    history.pushState({ gal: kind, id: id }, '', u);
-    state.canGoBack = true;
+    var rep = replaceNext; replaceNext = false;
+    history[rep ? 'replaceState' : 'pushState']({ gal: kind, id: id, d: rep ? histDepth() : histDepth() + 1 }, '', u);
   }
 
   function showDetailPage(kind, id) {
@@ -1636,7 +1659,7 @@
       try {
         var u = new URL(window.location.href);
         u.searchParams.delete('open');
-        history.pushState({ gal: null }, '', u);
+        history.pushState({ gal: null, d: histDepth() + 1 }, '', u);
       } catch (e) {}
     }
   }
@@ -1657,12 +1680,12 @@
   /* 浏览器前进/后退：按 URL 重新渲染对应页面 */
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';   /* 原生恢复与渲染时序打架，接管 */
   window.addEventListener('popstate', function () {
+    /* 地点志浮层开着时，返回键只关浮层，不动底下的页面 */
+    if (lvBackPending) { lvBackPending = false; return; }
+    if (closeLocView(true)) return;
     suppressPush = true;
     try { resolveFromUrl(); } finally { suppressPush = false; }
-  });
-  /* 每次真实回退后重新评估：URL 已无 open 参数 → 已退回列表，返回键降级 */
-  window.addEventListener('popstate', function () {
-    state.canGoBack = /[?&]open=/.test(window.location.search);
+    backLabel();
   });
 
   /* ============ 角色界面：原图 + 后续文本 ============ */
@@ -1677,7 +1700,7 @@
     return '<div class="ch-pending">' +
       '<dl class="ch-facts"><div class="fact-row"><dt>思潮</dt><dd>' + esc(ideo.name || '') + '</dd></div></dl>' +
       (cut ? '<p class="ch-pending-def">' + esc(cut) + '</p>' : '') +
-      '<p class="ch-pending-note"><span class="diamond"></span>人物设定整理中</p>' +
+      '<p class="ch-pending-note"><span class="diamond"></span>人设整理中</p>' +
     '</div>';
   }
   function openCharacter(pair, fromIdeo) {
@@ -1884,7 +1907,10 @@
     });
 
     $$('.loc-link', $('#galDetailBody')).forEach(function (el) {
-      el.addEventListener('click', function () { openLocView(el.getAttribute('data-loc'), e.id); });
+      el.addEventListener('click', function (ev) {
+        if (!plainClick(ev)) return;
+        ev.preventDefault(); openLocView(el.getAttribute('data-loc'), e.id);
+      });
     });
 
     if (total > 1) {
@@ -1906,7 +1932,7 @@
       var key = name;
       if (typeof LOCATION_DATA !== 'undefined' && !LOCATION_DATA[key] && typeof LOCATION_ALIAS !== 'undefined' && LOCATION_ALIAS[key]) key = LOCATION_ALIAS[key];
       if (typeof LOCATION_DATA !== 'undefined' && LOCATION_DATA[key]) {
-        return '<a class="loc-link" data-loc="' + esc(key) + '">' + esc(name) + '</a>';
+        return '<a class="loc-link" href="map.html?place=' + encodeURIComponent(key) + '" data-loc="' + esc(key) + '">' + esc(name) + '</a>';
       }
       return esc(part);
     }).join(' · ');
@@ -1955,12 +1981,17 @@
     window.scrollTo(0, y);
     h.scrollBehavior = '';
   }
-  function closeLocView() {
+  /* 浮层打开时写一条历史记录：手机返回键 / 侧滑只关浮层。
+     fromPop=true 表示由返回键触发或马上要被别的记录替换，不再 history.back() */
+  var lvBackPending = false;
+  function closeLocView(fromPop) {
     var el = document.getElementById('locView');
-    if (!el) return;
+    if (!el || !el.classList.contains('show')) return false;
     el.classList.remove('show');
     unlockPage();
     document.removeEventListener('keydown', locKey, true);
+    if (!fromPop && history.state && history.state.lv) { lvBackPending = true; history.back(); }
+    return true;
   }
   function locKey(e) { if (e.key === 'Escape') { e.stopPropagation(); closeLocView(); } }
   var locFrom = '';   // 从哪个角色的属地点进来：去人物关系页时顺带选中这个人
@@ -1984,8 +2015,10 @@
         if (ch) {
           ev.preventDefault();
           var pair = findCharacter(ch.getAttribute('data-open-ch'));
-          closeLocView();
-          if (pair) openCharacter(pair);
+          var hadLv = !!(history.state && history.state.lv);
+          closeLocView(true);
+          if (pair) { replaceNext = hadLv; openCharacter(pair); }
+          else if (hadLv) { lvBackPending = true; history.back(); }
         }
       });
     }
@@ -2012,9 +2045,9 @@
           var im = x.c.images && x.c.images[0], th = im ? (typeof im === 'string' ? im : im.thumb) : '';
           var role = charRole(x.c);
           return '<a href="gallery.html?cat=character&open=' + encodeURIComponent(x.c.id) + '" data-open-ch="' + esc(x.c.id) + '" style="--pa:' + esc(mergedTheme(x.c, x.ideo).theme.accent || '#b08a4a') + ';--r:' + (((i * 37) % 7) - 3) * .7 + 'deg"' + (x.c.id === locFrom ? ' class="me"' : '') + '><span class="av">' + (th ? '<img src="' + esc(th) + '" alt="" loading="lazy">' : esc(x.c.name.slice(0, 1))) + '</span><b>' + esc(x.c.name.split(/[·・]/)[0]) + '</b><small>' + esc(role || x.ideo.name) + '</small></a>';
-        }).join('') + '</div></section>' : '<section class="loc-view-sec"><h4>相关角色</h4><p class="loc-view-empty">暂无人设 · 待完善</p></section>') +
+        }).join('') + '</div></section>' : '<section class="loc-view-sec"><h4>相关角色</h4><p class="loc-view-empty">这里还没有住进角色。</p></section>') +
         (d.scene ? '<section class="loc-view-sec"><h4>场景</h4><a class="loc-view-scene" href="' + esc(d.scene) + '">进入地点场景 →</a></section>' : '') +
-        '<footer class="loc-view-actions"><a class="primary" href="relations.html?' + relQ + '">人物关系</a><a href="map.html?' + q + '">在地图上查看</a></footer>' +
+        '<footer class="loc-view-actions"><a class="primary" href="relations.html?' + relQ + '">人物关系</a><a href="map.html?' + q + '">在地图上看</a></footer>' +
       '</article>';
     var src = document.getElementById('galDetailPage');
     if (src) { var cs = getComputedStyle(src), ca = cs.getPropertyValue('--ca').trim(); if (ca) { el.style.setProperty('--ca', ca); el.style.setProperty('--ca-d', ca); } }
@@ -2026,6 +2059,9 @@
     el.scrollTop = 0;
     var card = el.querySelector('.loc-view-card'); if (card) card.scrollTop = 0;
     document.addEventListener('keydown', locKey, true);
+    if (!(history.state && history.state.lv)) {
+      try { history.pushState(Object.assign({}, history.state || {}, { lv: 1, d: histDepth() + 1 }), '', location.href); } catch (e2) {}
+    }
     var x = el.querySelector('.loc-view-x'); if (x) x.focus({ preventScroll: true });
   }
 
@@ -2083,6 +2119,8 @@
       chip.addEventListener('click', function () {
         $$('[data-gal-cat]').forEach(function (c) { c.setAttribute('aria-pressed', c === chip ? 'true' : 'false'); });
         setCat(chip.dataset.galCat);
+        /* 页签写进网址：可分享，刷新后停在同一页签 */
+        try { var u = new URL(location.href); u.searchParams.set('cat', chip.dataset.galCat); u.searchParams.delete('open'); history.replaceState(history.state, '', u); } catch (e) {}
       });
     });
     document.addEventListener('keydown', function (e) {
@@ -2124,10 +2162,27 @@
       });
     }
 
+    /* 给当前记录打上深度 0；刷新时若停在已关掉的浮层记录上，去掉浮层标记 */
+    try {
+      var st0 = history.state || {};
+      if (typeof st0.d !== 'number' || st0.lv) history.replaceState(Object.assign({}, st0, { d: typeof st0.d === 'number' ? st0.d : 0, lv: 0 }), '', location.href);
+    } catch (e) {}
+
     renderIndex();
     syncListLayer();
     suppressPush = true;   // 首次进入按 URL 还原，不重复写历史
     try { resolveFromUrl(); } finally { suppressPush = false; }
+    if ($('#galDetailPage').hidden) {
+      var y0 = 0; try { y0 = +sessionStorage.getItem('gal-y:' + listKey()) || 0; } catch (e) {}
+      restoreScroll(y0);
+    }
+    /* 页头高度给字母条吸顶用（手机页头两行，高度随换行变化） */
+    var hdr = document.querySelector('.site-header');
+    if (hdr) {
+      var setH = function () { document.documentElement.style.setProperty('--hdr-h', Math.round(hdr.getBoundingClientRect().height) + 'px'); };
+      setH();
+      if (window.ResizeObserver) new ResizeObserver(setH).observe(hdr); else window.addEventListener('resize', setH);
+    }
   }
 
   if (document.readyState === 'loading') {

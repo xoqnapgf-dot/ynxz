@@ -149,13 +149,13 @@
     // 节点
     var loc = L[cur] || {}, html = '';
     html += '<div class="rel-place" style="left:' + cx + 'px;top:' + cy + 'px;width:' + placeW.toFixed(0) + 'px">' +
-      (loc.image ? '<img src="' + esc(loc.image) + '" alt="" loading="lazy">' : '') +
-      '<b>' + esc(cur) + '</b><small>' + (loc.kind ? esc(loc.kind) + ' · ' : '') + n + ' 人</small>' +
+      (loc.image ? '<img src="' + esc(loc.image) + '" alt="' + esc(cur) + '" loading="lazy">' : '') +
+      '<b>' + esc(cur) + '</b><small>' + (loc.kind ? esc(loc.kind) + ' · ' : '') + n + ' 位角色</small>' +
       (L[cur] ? '<a href="map.html?place=' + encodeURIComponent(cur) + '">在地图上看</a>' : '') + '</div>';
     ids.concat(far).forEach(function (id) {
       var c = chars[id], p = pos[id], isFar = !!p.far;
       html += '<button type="button" class="rel-node' + (isFar ? ' far' : '') + '" data-id="' + esc(id) + '" style="left:' + p.x.toFixed(1) + 'px;top:' + p.y.toFixed(1) + 'px;--w:' + (isFar ? Math.round(w * .68) : Math.round(w)) + 'px;--r:' + p.r.toFixed(1) + 'deg" aria-label="' + esc(c.name) + '">' +
-        (c.thumb ? '<img src="' + esc(c.thumb) + '" alt="" loading="lazy">' : '') +
+        (c.thumb ? '<img src="' + esc(c.thumb) + '" alt="' + esc(c.name) + '" loading="lazy">' : '') +
         '<b>' + esc(c.name.split(/[·・]/)[0]) + '</b><small>' + esc(isFar ? '↗ ' + c.place : (c.role || c.ideo)) + '</small></button>';
     });
     // 线与标签
@@ -234,13 +234,28 @@
     [].forEach.call(board.querySelectorAll('.rel-node'), function (el) { el.classList.toggle('on', !!on[el.dataset.id]); el.classList.toggle('sel', el.dataset.id === sel); });
     [].forEach.call(board.querySelectorAll('path, .rel-tag'), function (el) { el.classList.toggle('on', el.dataset.a === sel || el.dataset.b === sel); });
     side();
+    list();
+  }
+
+  /* ---- 手机：纸板缩小后字太小，下面另列一份正常字号的名单，点一行等于点照片 ---- */
+  function list() {
+    var box = $('relList'); if (!box) return;
+    var ids = order(byPlace[cur] || []);
+    box.innerHTML = '<h3>' + esc(cur) + ' · ' + ids.length + ' 位角色</h3><ol>' + ids.map(function (id) {
+      var c = chars[id], mine = rels.filter(function (r) { return r.a === id || r.b === id; });
+      return '<li' + (id === sel ? ' class="sel"' : '') + '><button type="button" data-pick="' + esc(id) + '">' +
+        (c.thumb ? '<img src="' + esc(c.thumb) + '" alt="" loading="lazy">' : '<span class="ph"></span>') +
+        '<span class="t"><b>' + esc(c.name) + '</b><small>' + esc(c.ideo + (c.role ? ' · ' + c.role : '')) + '</small>' +
+        mine.map(function (r) { var o = chars[r.a === id ? r.b : r.a]; return '<em' + (r.sure ? '' : ' class="maybe"') + '>↔ ' + esc(o.name.split(/[·・]/)[0]) + '：' + esc(r.label) + '</em>'; }).join('') +
+        '</span></button></li>';
+    }).join('') + '</ol>';
   }
   function side() {
     var s = $('relSide');
     if (!sel) {
       var ids = byPlace[cur] || [], mine = rels.filter(function (r) { return chars[r.a].place === cur || chars[r.b].place === cur; });
       s.innerHTML = '<h3>' + esc(cur) + '</h3><p class="sub">' + ids.length + ' 位角色 · ' + mine.length + ' 条关系</p>' +
-        '<p>' + (mine.length ? '点一张照片，看这个人和谁有关、出处在哪段人设里。和外地的人有关系时，对方会以小照片出现在外圈，再点一次就跳过去。' : '这里的人物关系还没有录入，目前只摆出住在这里的人。') + '</p>' +
+        '<p>' + (mine.length ? '点一张照片，看她和谁有关系、出自哪段人设。外地的关系人会以小照片出现在外圈，再点一下就跳过去。' : '这里的人物关系还在整理，先摆出住在这里的角色。') + '</p>' +
         (L[cur] ? '<div class="acts"><a href="map.html?place=' + encodeURIComponent(cur) + '">在地图上看</a></div>' : '');
       return;
     }
@@ -250,7 +265,7 @@
         var o = chars[r.a === sel ? r.b : r.a];
         return '<li' + (r.sure ? '' : ' class="maybe"') + '><div class="row">' + (o.thumb ? '<img src="' + esc(o.thumb) + '" alt="">' : '') +
           '<div><button type="button" data-go="' + esc(o.id) + '">' + esc(o.name) + '</button>' + (o.place !== cur ? ' <small>（' + esc(o.place) + '）</small>' : '') +
-          '<span class="lab">' + esc(r.label) + '</span></div></div><q>' + esc(r.src) + '</q></li>';
+          '<span class="lab">' + esc(r.label) + '</span></div></div><q>' + esc(r.quote || r.src || '') + '</q></li>';   // note 只给维护者看，不显示
       }).join('') + '</ul>' : '<p>还没有录入这个人的关系。</p>') +
       '<div class="acts"><a href="gallery.html?cat=character&amp;open=' + encodeURIComponent(c.id) + '">看人设</a>' +
       (c.place !== cur ? '<a href="#" data-place-go="' + esc(c.place) + '">去' + esc(c.place) + '</a>' : '') + '</div>';
@@ -268,6 +283,12 @@
   $('relSide').addEventListener('click', function (e) {
     var b = e.target.closest('[data-go]'); if (b) { var o = chars[b.dataset.go]; go(o.place === cur || pos[o.id] ? cur : o.place, o.id); return; }
     var p = e.target.closest('[data-place-go]'); if (p) { e.preventDefault(); go(p.dataset.placeGo, sel); }
+  });
+  if ($('relList')) $('relList').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-pick]'); if (!b) return;
+    var id = b.dataset.pick;
+    go(cur, sel === id ? null : id);
+    if (sel) { var sd = $('relSide'); if (sd && sd.scrollIntoView) sd.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   });
   var t = 0;
   new ResizeObserver(function () { clearTimeout(t); t = setTimeout(render, 60); }).observe($('relBoard'));

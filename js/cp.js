@@ -1,17 +1,16 @@
 /* ============================================================
    CP乱炖 · 内容系统
-   分类（图/文/图文）· 排序（最新/最热）· 浏览量 · 投稿
-   数据保存在浏览器 localStorage，图片压缩后以 dataURL 存储
+   分类（图/文/图文）· 按时间排序 · 投稿
+   投稿只保存在投稿人自己的浏览器 localStorage（图片压缩后以 dataURL 存储），别人看不到；
+   不再显示浏览数：本机计数和真实浏览量无关，容易误导
    ============================================================ */
 (function () {
   'use strict';
 
   var STORE_KEY = 'ynxz_cp_posts_v1';
 
-  /* 内置种子投稿：始终展示、不可删除，且不写回 localStorage（与用户投稿合并） */
-  var SEED_POSTS = [
-    { id: 'seed-kang-anzi', official: true, title: '安康 × 安资', body: '', images: ['素材/CP区/安康&安资_cp图.PNG'], created: 0, views: 0 }
-  ];
+  /* 站主放的官方帖（js/cp-data.js，与 cp-view.html、搜索页共用）：始终展示、不可删除，不写回 localStorage */
+  var SEED_POSTS = (typeof CP_SEED_POSTS !== 'undefined') ? CP_SEED_POSTS : [];
 
   var $  = function (s, c) { return (c || document).querySelector(s); };
   var $$ = function (s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); };
@@ -31,7 +30,7 @@
       if (!Array.isArray(user)) user = [];
     } catch (e) { user = []; }
     var seeds = SEED_POSTS.map(function (p) {
-      return { id: p.id, seed: true, official: !!p.official, title: p.title, body: p.body, images: p.images.slice(), created: p.created || 0, views: p.views || 0 };
+      return { id: p.id, seed: true, official: !!p.official, title: p.title, body: p.body, images: p.images.slice(), created: p.created || 0 };
     });
     state.posts = seeds.concat(user);
   }
@@ -62,11 +61,6 @@
     var d = new Date(ts);
     function p(n) { return (n < 10 ? '0' : '') + n; }
     return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
-  }
-  function fmtViews(n) {
-    if (n >= 10000) return (n / 10000).toFixed(1).replace(/\.0$/, '') + 'w';
-    if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
-    return String(n);
   }
   function esc(s) {
     return String(s)
@@ -132,11 +126,7 @@
       if (state.filter === 'all') return true;
       return typeOf(p) === state.filter;
     });
-    if (state.sort === 'hot') {
-      list.sort(function (a, b) { return (b.views || 0) - (a.views || 0); });
-    } else {
-      list.sort(function (a, b) { return (b.created || 0) - (a.created || 0); });
-    }
+    list.sort(function (a, b) { return (b.created || 0) - (a.created || 0); });
     return list;
   }
 
@@ -177,11 +167,10 @@
           '<div class="cp-card-meta">' +
             '<span class="meta-item">' + (p.official ? '官方' : fmtDate(p.created)) + '</span>' +
             '<span class="meta-grow"></span>' +
-            '<span class="meta-item">浏览 ' + fmtViews(p.views || 0) + '</span>' +
           '</div>' +
         '</div>';
 
-      function open() { p.views = (p.views || 0) + 1; save(); openPostWindow(p); }
+      function open() { openPostWindow(p); }
       card.addEventListener('click', open);
       card.addEventListener('keydown', function (e) {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
@@ -190,42 +179,9 @@
     });
   }
 
-  /* ---------- 详情 ---------- */
-  function openDetail(id) {
-    var p = null;
-    for (var i = 0; i < state.posts.length; i++) {
-      if (state.posts[i].id === id) { p = state.posts[i]; break; }
-    }
-    if (!p) return;
-    p.views = (p.views || 0) + 1;
-    save();
-    render();
-
-    var t = typeOf(p);
-    var imgsHtml = '';
-    if (p.images && p.images.length) {
-      imgsHtml = '<div class="cp-detail-images">' +
-        p.images.map(function (src) { return '<img class="cp-detail-img" src="' + src + '" alt="" loading="lazy">'; }).join('') +
-        '</div>';
-    }
-    $('#cpDetailBody').innerHTML =
-      '<h2 class="cp-detail-title">' + esc(p.title) + '</h2>' +
-      '<div class="cp-detail-meta">' +
-        '<span class="cp-detail-type">' + TYPE_LABEL[t] + '</span>' +
-        '<span>' + (p.official ? '官方' : fmtDate(p.created)) + '</span>' +
-        '<span>浏览 ' + fmtViews(p.views) + '</span>' +
-      '</div>' +
-      imgsHtml +
-      (p.body && p.body.trim() ? '<div class="cp-detail-body">' + esc(p.body) + '</div>' : '');
-    $$('#cpDetailBody .cp-detail-img').forEach(function (im) {
-      im.addEventListener('click', function () { openLightbox(im.getAttribute('src')); });
-    });
-    openOverlay($('#cpDetailOverlay'));
-  }
-
-  /* ---------- 新窗口打开投稿：跳到真实页面 cp-view.html（有真 URL，图片走相对路径） ---------- */
+  /* ---------- 打开帖子：同一标签跳到 cp-view.html（有真 URL，后退键能回到列表） ---------- */
   function openPostWindow(p) {
-    window.open('cp-view.html?post=' + encodeURIComponent(p.id), '_blank');
+    location.href = 'cp-view.html?post=' + encodeURIComponent(p.id);
   }
 
   /* ---------- 弹层控制 ---------- */
@@ -323,8 +279,7 @@
           title: title,
           body: body,
           images: pendingImages.slice(),
-          created: Date.now(),
-          views: 0
+          created: Date.now()
         };
         state.posts.push(post);
         var ok = save();

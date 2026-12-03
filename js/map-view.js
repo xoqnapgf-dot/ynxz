@@ -21,21 +21,25 @@
   }
   // v28：3D 地球已撤下，map.html 不再有平面 / 3D 切换；元素不在时跳过，globe.html?dev=3d 仍可用
   function links() { if ($('viewFlat')) $('viewFlat').href = link('map.html'); if ($('viewGlobe')) $('viewGlobe').href = link('globe.html'); }
-  function writeURL() {
+  // 从「没选中」到「选中」时记一条历史：手机返回键先关地点卡，再离开地图；换选别的地点仍只替换
+  function writeURL(push) {
     const u = new URL(location.href);
     ['view', 'site', 'inspect', 'frame'].forEach(k => u.searchParams.delete(k));
     if (selected) u.searchParams.set('place', selected); else u.searchParams.delete('place');
     if (globe && scene && selected) u.searchParams.set('scene', '1'); else u.searchParams.delete('scene');
-    if (u.href !== location.href) history.replaceState({}, '', u);
+    if (u.href !== location.href) history[push ? 'pushState' : 'replaceState'](push ? { mv: 1 } : (history.state || {}), '', u);
     links();
   }
   function select(name, source) {
     if (!valid(name)) return;
+    const push = source === 'flat' && !selected;
     selected = name;
     if (source === 'route') { if (globe) window.__globe?.select(name); else window.__flatMap?.select(name); }
-    writeURL();
+    writeURL(push);
   }
   function clear(source) {
+    // 关卡片时，若打开卡片那一步记过历史，就退回那一条，免得后退时又弹出同一张卡
+    if (source === 'flat' && selected && history.state && history.state.mv) { selected = ''; scene = false; history.back(); return; }
     selected = ''; scene = false;
     if (source === 'route') { if (globe) window.__globe?.clear(); else window.__flatMap?.clear(); }
     writeURL();

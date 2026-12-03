@@ -11,7 +11,7 @@
   --bg-lift:   #1a1a21;
   --ink:       #f3f0e8;
   --ink-dim:   #bdb8ac;
-  --ink-faint: #757166;
+  --ink-faint: #8a8476;   /* 原 #757166 在深底上对比度不足 4.5:1 */
   --gold:      #d8b25a;
   --gold-hi:   #f0d894;
   --gold-soft: rgba(216, 178, 90, 0.4);
@@ -420,7 +420,7 @@ main {
 /* ===== 大选项卡 ===== */
 .portals {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: clamp(1rem, 2.6vw, 1.6rem);
   margin: 0 0 clamp(2.8rem, 7vh, 4.2rem);
 }
@@ -466,6 +466,11 @@ main {
     linear-gradient(rgba(95, 174, 154, 0.06) 1px, transparent 1px),
     linear-gradient(90deg, rgba(95, 174, 154, 0.06) 1px, transparent 1px);
   background-size: auto, 30px 30px, 30px 30px;
+}
+.accent-rel::before {
+  background:
+    radial-gradient(ellipse 85% 60% at 18% 0%, rgba(201, 147, 90, 0.14), transparent 62%),
+    radial-gradient(circle at 78% 70%, rgba(201, 147, 90, 0.08) 0 2px, transparent 3px) 0 0 / 26px 26px;
 }
 .accent-cp::before {
   background:
@@ -517,10 +522,12 @@ main {
 .portal-name {
   font-family: var(--serif);
   font-weight: 900;
-  font-size: clamp(1.9rem, 4.4vw, 2.7rem);
-  letter-spacing: 0.18em;
+  font-size: clamp(1.7rem, 2.6vw, 2.4rem);   /* 四张入口卡一排，「人物关系」不折行 */
+  letter-spacing: 0.14em;
   line-height: 1.2;
+  white-space: nowrap;
 }
+@media (max-width: 860px) { .portal-name { font-size: clamp(1.9rem, 7vw, 2.7rem); letter-spacing: 0.18em; } }
 .portal-en {
   font-size: 0.7rem;
   letter-spacing: 0.4em;
@@ -553,6 +560,7 @@ main {
 .accent-gallery { --accent: #d8b25a; }
 .accent-map     { --accent: #5fae9a; }
 .accent-cp      { --accent: #cf6a6a; }
+.accent-rel     { --accent: #c9935a; }
 .accent-forum   { --accent: #6a93cf; }
 
 /* ===== 横向中型条：讨论区 ===== */
@@ -1108,6 +1116,9 @@ main {
 .reveal.in { opacity: 1; transform: none; }
 
 /* ===== 响应式 —— 手机端 ===== */
+@media (max-width: 1100px) and (min-width: 861px) {
+  .portals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 860px) {
   .portals { grid-template-columns: 1fr; }
   .portal { min-height: 150px; }
@@ -1116,6 +1127,7 @@ main {
 
 @media (max-width: 720px) {
   html { overflow-x: clip; }                 /* 窄屏裁掉横向溢出，止住左右晃（桌面不动，保住 sticky） */
+  body { overflow-x: visible; }              /* html 已经 clip；body 再 hidden 会自己变成滚动容器，页头 sticky 就失效 */
   body { background-attachment: scroll; }   /* 移动端固定背景滚动会抖，关掉 */
   .site-header {
     flex-direction: column;
@@ -1153,9 +1165,11 @@ main {
 
 @media (max-width: 430px) {
   .site-nav { flex-wrap: wrap; gap: 0.3rem 0.9rem; }
-  .site-nav a { font-size: 0.85rem; }
+  .site-nav { row-gap: 0; }
+  .site-nav a { font-size: 0.85rem; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 40px; padding: 0; }   /* 触控区不小于 44px 高 */
   .brand-en { display: none; }
-  .hero-sub { font-size: 0.9rem; }
+  .hero-sub { font-size: 0.9rem; letter-spacing: 0.3em; }   /* 原字距会把最后一个字母挤出屏幕 */
+  .scope-chip, .cp-chip, .gal-chip { min-height: 40px; }
 }
 
 /* 尊重系统减少动效偏好 */
@@ -1253,6 +1267,7 @@ main {
 
 /* ---- 主题切换按钮（顶栏） ---- */
 .theme-toggle {
+  position: relative;
   flex: none;
   width: 2.1rem; height: 2.1rem;
   display: inline-grid; place-items: center;
@@ -1295,4 +1310,14 @@ main {
 @media (max-width: 720px) {
   .site-header { padding-top: calc(0.75rem + env(safe-area-inset-top, 0px)); }
   .site-header .theme-toggle { top: calc(0.65rem + env(safe-area-inset-top, 0px)); }
+}
+
+/* 日夜切换键看起来小，点起来按 44px 算 */
+.theme-toggle::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; }
+
+/* 打印：还没滚到的 .reveal 是透明的，打印时全部显示；页头不吸顶 */
+@media print {
+  .reveal { opacity: 1 !important; transform: none !important; }
+  .site-header { position: static !important; }
+  .detail-back, .gallery-to-top, .theme-toggle { display: none !important; }
 }
