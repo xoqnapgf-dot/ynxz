@@ -1,7 +1,7 @@
 /* ============================================================
    意拟小站 · 站内搜索
-   检索本站自身内容：CP乱炖投稿 / 讨论区帖子 / 画廊作品
-   数据源与各板块共用 localStorage 键，后续板块接入同一索引
+   检索本站自身内容：画廊（思潮释义、角色人设与资料）/ 地点志 / CP乱炖（官方帖 + 本机投稿）/ 讨论区
+   数据源：js/gallery-data.js、js/locations-data.js、js/cp-data.js，以及各板块共用的 localStorage 键
    ============================================================ */
 (function () {
   'use strict';
@@ -13,21 +13,24 @@
       color: '#cf6a6a',
       url: 'cp.html',
       read: function () {
+        /* 官方帖（js/cp-data.js）+ 本机投稿（localStorage） */
+        var arr = (typeof CP_SEED_POSTS !== 'undefined') ? CP_SEED_POSTS.slice() : [];
         try {
           var raw = localStorage.getItem('ynxz_cp_posts_v1');
-          var arr = raw ? JSON.parse(raw) : [];
-          return arr.map(function (p) {
-            return {
-              id: p.id,
-              title: p.title || '',
-              body: p.body || '',
-              images: p.images || [],
-              created: p.created,
-              views: p.views || 0,
-              url: 'cp.html'
-            };
-          });
-        } catch (e) { return []; }
+          var user = raw ? JSON.parse(raw) : [];
+          if (Array.isArray(user)) arr = arr.concat(user);
+        } catch (e) {}
+        return arr.map(function (p) {
+          return {
+            id: p.id,
+            title: p.title || '',
+            sub: p.official ? '官方' : '',
+            body: p.body || '',
+            images: p.images || [],
+            created: p.created || 0,
+            url: 'cp-view.html?post=' + encodeURIComponent(p.id)
+          };
+        });
       }
     },
     {
@@ -46,7 +49,6 @@
               body: p.body || '',
               images: [],
               created: p.created,
-              views: p.views || 0,
               url: 'forum.html'
             };
           });
@@ -70,7 +72,6 @@
             body: ideo.desc || '',
             images: ideo.cover ? [ideo.cover] : [],
             created: 0,
-            views: 0,
             url: 'gallery.html?cat=ideology&open=' + encodeURIComponent(ideo.id)
           });
           (ideo.characters || []).forEach(function (c) {
@@ -79,17 +80,38 @@
               kind: 'character',
               title: c.name,
               sub: ideo.name,
-              body: (c.desc || '') + ' ' + (c.text || ''),
+              /* 人设正文在 bio，身份 / 属地在 info；思潮名也算进去，搜「安那其」能找到角色 */
+              body: [ideo.name, (c.info || []).map(function (x) { return x.k + '：' + x.v; }).join('　'), c.bio, c.desc, c.text]
+                .filter(Boolean).join('　').replace(/\n+/g, ' '),
               images: (c.images || []).map(function (im) {
                 return typeof im === 'string' ? im : (im.thumb || im.full);
               }),
               created: 0,
-              views: 0,
               url: 'gallery.html?cat=character&open=' + encodeURIComponent(c.id)
             });
           });
         });
         return out;
+      }
+    },
+    {
+      scope: 'place',
+      label: '地点志',
+      color: '#5fae9a',
+      url: 'map.html',
+      read: function () {
+        var L = (typeof LOCATION_DATA !== 'undefined') ? LOCATION_DATA : {};
+        return Object.keys(L).map(function (n) {
+          return {
+            id: n,
+            title: n,
+            sub: L[n].kind || '',
+            body: L[n].desc || '',
+            images: L[n].image ? [L[n].image] : [],
+            created: 0,
+            url: 'map.html?place=' + encodeURIComponent(n)
+          };
+        });
       }
     }
   ];
@@ -145,12 +167,12 @@
           item: item,
           titleHit: titleHit,
           excerpt: excerpt,
-          created: item.created || 0,
-          views: item.views || 0
+          created: item.created || 0
         });
       });
     });
-    results.sort(function (a, b) { return b.created - a.created; });
+    /* 标题命中排前面，其余按发布时间 */
+    results.sort(function (a, b) { return (b.titleHit - a.titleHit) || (b.created - a.created); });
     return results;
   }
 
@@ -179,10 +201,7 @@
               '<h3 class="sr-title">' + highlight(r.item.title, kw) + '</h3>' +
             '</div>' +
             (r.excerpt ? '<p class="sr-excerpt">' + highlight(r.excerpt, kw) + '</p>' : '') +
-            '<div class="sr-meta">' +
-              (r.item.created ? '<span>' + fmtDate(r.item.created) + '</span>' : '') +
-              '<span>浏览 ' + r.views + '</span>' +
-            '</div>' +
+            (r.item.created ? '<div class="sr-meta"><span>' + fmtDate(r.item.created) + '</span></div>' : '') +
           '</div>' +
         '</a>'
       );
@@ -197,9 +216,7 @@
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var q = input.value.trim();
-      if (q) {
-        try { history.replaceState(null, '', 'search.html?q=' + encodeURIComponent(q)); } catch (err) {}
-      }
+      if (q) writeUrl(q);
       render(q);
     });
 
@@ -208,6 +225,7 @@
         state.scope = chip.dataset.scope;
         $$('.scope-chip').forEach(function (c) { c.setAttribute('aria-pressed', c === chip ? 'true' : 'false'); });
         var q = input.value;
+        writeUrl(q);
         if (q) render(q);
       });
     });
@@ -215,11 +233,27 @@
     // 从 URL 读取初始关键词（主页搜索条跳转过来）
     var params = new URLSearchParams(window.location.search);
     var q = (params.get('q') || '').trim();
+    var sc = params.get('scope');
+    if (sc && $('.scope-chip[data-scope="' + sc + '"]')) {
+      state.scope = sc;
+      $$('.scope-chip').forEach(function (c) { c.setAttribute('aria-pressed', c.dataset.scope === sc ? 'true' : 'false'); });
+    }
     if (q) {
       input.value = q;
     }
     render(q);
-    if (q) input.focus();
+    /* 触屏上不自动聚焦，免得一打开就弹键盘挡住结果 */
+    if (!q && !(window.matchMedia && window.matchMedia('(hover: none)').matches)) input.focus();
+  }
+
+  /* 关键词和范围写进网址：能分享，刷新后结果不变 */
+  function writeUrl(q) {
+    try {
+      var u = new URL(location.href);
+      if (q && q.trim()) u.searchParams.set('q', q.trim()); else u.searchParams.delete('q');
+      if (state.scope !== 'all') u.searchParams.set('scope', state.scope); else u.searchParams.delete('scope');
+      history.replaceState(null, '', u);
+    } catch (err) {}
   }
 
   if (document.readyState === 'loading') {

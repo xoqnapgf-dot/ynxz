@@ -2,10 +2,10 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="site-release" content="22" />
+  <meta name="site-release" content="23" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CP乱炖 · 意拟小站</title>
-  <link rel="stylesheet" href="css/style.css?v=27" />
+  <link rel="stylesheet" href="css/style.css?v=28" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
@@ -15,7 +15,7 @@
   <meta name="apple-mobile-web-app-title" content="意拟小站" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <script src="js/theme.js?v=2"></script>
-  <link rel="stylesheet" href="css/cp.css?v=3" />
+  <link rel="stylesheet" href="css/cp.css?v=4" />
 </head>
 <body data-page="cp" class="theme-cp">
 
@@ -36,9 +36,9 @@
 
   <main>
     <section class="page-head">
-      <p class="page-badge reveal">03&nbsp;·&nbsp;CROSSOVER</p>
+      <p class="page-badge reveal">04&nbsp;·&nbsp;PAIRINGS</p>
       <h1 class="page-title reveal">CP乱炖</h1>
-      <p class="page-title-en reveal" style="--d:.08s">CROSSOVER</p>
+      <p class="page-title-en reveal" style="--d:.08s">PAIRINGS</p>
       <div class="ornate-divider reveal" style="--d:.16s" aria-hidden="true"><span class="diamond"></span></div>
     </section>
 
@@ -51,10 +51,6 @@
         <button type="button" class="cp-chip" data-cp-filter="mixed" aria-pressed="false">图文</button>
       </div>
       <div class="cp-toolbar-right">
-        <div class="cp-sort" role="group" aria-label="排序">
-          <button type="button" class="cp-chip ghost" data-cp-sort="new" aria-pressed="true">最新</button>
-          <button type="button" class="cp-chip ghost" data-cp-sort="hot" aria-pressed="false">最热</button>
-        </div>
         <button type="button" class="cp-submit-btn" id="cpOpenSubmit">投稿</button>
       </div>
     </div>
@@ -78,7 +74,7 @@
     <div class="cp-modal" role="dialog" aria-modal="true" aria-labelledby="cpSubmitTitle">
       <button type="button" class="cp-modal-close" data-cp-close aria-label="关闭">&times;</button>
       <h2 class="cp-modal-title" id="cpSubmitTitle">投稿</h2>
-      <p class="cp-notice">投稿须知：请在内容编辑<b>完成后再点击上传</b>，防止丢失；上传前建议先在本地另行备份草稿。投稿内容保存在本浏览器中。</p>
+      <p class="cp-notice"><b>投稿只保存在你这台设备的浏览器里，别人看不到</b>，清理浏览器数据后会丢失。请编辑完成后再点上传，建议先在本地另存一份草稿。</p>
       <form id="cpSubmitForm" novalidate>
         <label class="cp-field">
           <span class="cp-label">标题</span>
@@ -105,15 +101,8 @@
     </div>
   </div>
 
-  <!-- 详情弹层 -->
-  <div class="cp-overlay" id="cpDetailOverlay" hidden>
-    <div class="cp-modal wide" role="dialog" aria-modal="true" aria-labelledby="cpDetailTitle">
-      <button type="button" class="cp-modal-close" data-cp-close aria-label="关闭">&times;</button>
-      <div id="cpDetailBody"></div>
-    </div>
-  </div>
-
   <script src="js/main.js?v=1" defer></script>
-  <script src="js/cp.js?v=7" defer></script>
+  <script src="js/cp-data.js?v=1" defer></script>
+  <script src="js/cp.js?v=8" defer></script>
 </body>
 </html>

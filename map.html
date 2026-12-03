@@ -5,7 +5,7 @@
   <meta name="site-release" content="23" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>地图 · 意拟小站</title>
-  <link rel="stylesheet" href="css/style.css?v=27" />
+  <link rel="stylesheet" href="css/style.css?v=28" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
@@ -15,7 +15,7 @@
   <meta name="apple-mobile-web-app-title" content="意拟小站" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <script src="js/theme.js?v=2"></script>
-  <link rel="stylesheet" href="css/map-view.css?v=10" />
+  <link rel="stylesheet" href="css/map-view.css?v=11" />
 </head>
 <body data-page="map" class="theme-map" data-map-view="flat">
   <header class="site-header">
@@ -37,6 +37,7 @@
       <canvas id="atlasFx" aria-hidden="true"></canvas>
       <div class="atl-paper" aria-hidden="true"></div>
       <div id="atlasLabels" class="atl-labels"></div>
+      <div id="atlasLoading" class="atl-loading" aria-hidden="true">地图加载中…</div>
 
       <div class="atl-ui atl-top">
         <div class="atl-brand" aria-hidden="true"><b>PIERTEIA</b><small>主世界 · 地点志</small></div>
@@ -66,7 +67,7 @@
         <label><input type="checkbox" data-layer="relief" /><span>山林符号</span></label>
         <label><input type="checkbox" data-layer="grid" /><span>经纬网</span></label>
         <label><input type="checkbox" data-layer="labels" /><span>地名</span></label>
-        <label class="sep"><input type="checkbox" data-layer="ghosts" /><span>待完善地区<small>国名已定，暂无设定与人设</small></span></label>
+        <label class="sep"><input type="checkbox" data-layer="ghosts" /><span>未收录地区<small>只定了国名，还没有设定和人设</small></span></label>
       </div>
 
       <div class="atl-ui atl-foot" aria-hidden="true">
@@ -84,7 +85,7 @@
         <text x="50" y="6" text-anchor="middle" font-size="7" fill="#3e3122" font-family="serif">N</text>
       </svg>
 
-      <aside id="atlasCard" class="atl-card" aria-labelledby="acName" data-gallery-data="js/gallery-data.js?v=126" hidden>
+      <aside id="atlasCard" class="atl-card" aria-labelledby="acName" data-gallery-data="js/gallery-data.js?v=127" hidden>
         <button id="acGrip" class="atl-grip" type="button" aria-label="展开或收起"></button>
         <div id="acBody" class="atl-body">
           <button id="acClose" class="atl-x" type="button" aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
@@ -110,10 +111,10 @@
   </main>
 
   <script src="js/map-data.js?v=25"></script>
-  <script src="js/locations-data.js?v=28"></script>
+  <script src="js/locations-data.js?v=29"></script>
   <script src="js/atlas-data.js?v=1"></script>
-  <script src="js/place-ui.js?v=5"></script>
-  <script src="js/atlas.js?v=5"></script>
-  <script src="js/map-view.js?v=13"></script>
+  <script src="js/place-ui.js?v=6"></script>
+  <script src="js/atlas.js?v=6"></script>
+  <script src="js/map-view.js?v=14"></script>
 </body>
 </html>

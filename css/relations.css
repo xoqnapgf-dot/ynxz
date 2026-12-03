@@ -120,3 +120,25 @@
   .rel-places button { flex: none; }
 }
 .rel-board[data-paper="rift"] .rel-lines path.maybe { stroke: #b9aed6; }
+
+/* ---- 手机名单（纸板缩小后字只剩六七像素，名字、职位、关系交给下面这份名单） ---- */
+.rel-list { display: none; }
+@media (max-width: 600px) {
+  .rel-board.scaled .rel-node b, .rel-board.scaled .rel-node small, .rel-board.scaled .rel-tag { display: none; }
+  .rel-list { display: block; padding: 4px 2px 0; }
+  .rel-list h3 { margin: 0 0 10px; font: 400 18px/1.4 var(--hand); letter-spacing: .08em; color: var(--ink); }
+  .rel-list ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .rel-list button { display: flex; gap: 12px; align-items: flex-start; width: 100%; padding: 10px 12px; border: 1px solid var(--hairline); border-radius: 10px; background: rgba(var(--ink-rgb), .03); color: inherit; text-align: left; cursor: pointer; }
+  .rel-list li.sel button { border-color: var(--gold-soft); background: var(--gold-faint); }
+  .rel-list img, .rel-list .ph { flex: none; width: 46px; height: 60px; object-fit: cover; object-position: 50% 12%; border-radius: 4px; border: 1px solid var(--hairline); background: rgba(var(--ink-rgb), .06); }
+  .rel-list .t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .rel-list b { font: 400 16px/1.4 var(--hand); letter-spacing: .06em; color: var(--ink); }
+  .rel-list small { font: 13px/1.5 var(--serif); color: var(--ink-dim); }
+  .rel-list em { font: normal 13px/1.5 var(--hand); color: #e08a74; }
+  .rel-list em.maybe { color: var(--ink-faint); }
+  .rel-list em.maybe::after { content: " · 待确认"; }
+  /* 地点条横滑：右侧渐隐，看得出后面还有 */
+  .rel-places { -webkit-mask-image: linear-gradient(90deg, #000 86%, transparent); mask-image: linear-gradient(90deg, #000 86%, transparent); padding-right: 40px; }
+  .rel-places button { min-height: 40px; }
+}
+:root[data-theme="light"] .rel-list em { color: #b0503a; }

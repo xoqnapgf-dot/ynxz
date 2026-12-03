@@ -145,7 +145,11 @@
 /* 展签卡：画框 + 底部铭牌 */
 .gal-item {
   position: relative;
+  display: block;   /* 卡片是 <a>：可长按复制、新标签打开 */
   min-width: 0;
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
   cursor: pointer;
   transition: transform 0.4s var(--ease);
 }
@@ -223,6 +227,7 @@
 
 /* 铭牌 */
 .gal-name {
+  display: block;
   margin-top: 0.65rem;
   padding: 0.42rem 0.7rem;
   font-family: var(--serif);
@@ -268,12 +273,14 @@
 .gal-item:hover .gal-sub,
 .gal-item:focus-visible .gal-sub,
 .gal-item.show-sub .gal-sub { opacity: 1; transform: none; }
+/* 触屏没有悬停：思潮名常驻，点一下直接进人设 */
+@media (hover: none) { .gal-thumb .gal-sub { opacity: 1; transform: none; } }
 .gal-thumb-badge {
   position: absolute;
   top: 0.55rem; right: 0.55rem;
   z-index: 2;
   padding: 0.12rem 0.55rem;
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   letter-spacing: 0.14em;
   color: color-mix(in srgb, var(--ca, var(--gold)) 65%, var(--cream));
   background: rgba(var(--bg-rgb), 0.78);
@@ -682,6 +689,9 @@
   .loc-view-head { padding: 26px 20px 12px; }
   .loc-view-name { font-size: 1.8rem; }
   .loc-view-desc, .loc-view-sec { padding-left: 20px; padding-right: 20px; }
+  /* 带红色竖栏线的纸（羊皮纸 36px、账本 45px）：正文让到栏线右边，不让线穿过每行首字 */
+  .loc-view-card[data-paper="vellum"] > .loc-view-desc, .loc-view-card[data-paper="vellum"] > .loc-view-sec { padding-left: 46px; }
+  .loc-view-card[data-paper="ledger"] > .loc-view-desc, .loc-view-card[data-paper="ledger"] > .loc-view-sec { padding-left: 56px; }
   .loc-view-media { margin: 8px 24px 6px; }
   .loc-view-people { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 12px; }
   .loc-view-people.dense { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 8px; }
@@ -756,7 +766,7 @@
   padding-left: 1.1rem;
   border-left: 2px solid color-mix(in srgb, var(--ca, var(--gold)) 45%, transparent);
 }
-.ideo-desc p { max-width: 62em; }
+.ideo-desc p { max-width: 38em; font-size: 1rem; line-height: 2; }   /* 与人设正文字号接近，电脑上每行约三四十字 */
 .ideo-desc p + p { margin-top: 0.8rem; }
 
 /* 卡片上的角色数角标 / 所属意识形态副标（跟随主题 --ca） */
@@ -765,7 +775,7 @@
   top: 0.55rem; right: 0.55rem;
   z-index: 2;
   padding: 0.12rem 0.55rem;
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   letter-spacing: 0.14em;
   color: color-mix(in srgb, var(--ca, var(--gold)) 60%, var(--cream));
   background: rgba(var(--bg-rgb), 0.78);
@@ -847,8 +857,13 @@
 .detail-back:hover .detail-back-arrow { transform: translate(-2px, -1px); }
 .detail-back:focus-visible { outline: 1px solid var(--ca, var(--gold)); outline-offset: 3px; }
 @media (max-width: 720px) {
-  .detail-back { top: auto; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: 10px; padding: 0.34rem 0.6rem 0.34rem 0.5rem; }
-  .detail-back-text { display: none; }   /* 手机端只留 ‹ 方块 */
+  .detail-back { top: auto; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: 10px; min-height: 44px; min-width: 44px; justify-content: center; padding: 0.34rem 0.75rem 0.34rem 0.6rem; font-size: 0.82rem; letter-spacing: 0.12em; }
+}
+:root[data-theme="light"] .detail-back {
+  color: color-mix(in srgb, var(--ca, var(--gold)) 70%, #2a2118);
+  background: rgba(251, 247, 238, 0.92);
+  border-color: color-mix(in srgb, var(--ca, var(--gold)) 45%, transparent);
+  box-shadow: 0 6px 18px -10px rgba(90, 70, 48, 0.5);
 }
 
 /* ===== 画廊列表：右下角返回页首，便于重新选择首字母 ===== */
@@ -990,8 +1005,16 @@
   .gal-group + .gal-group { padding-left: 0.2rem; }
   .gal-chip { flex: 1; text-align: center; }
 
-  .gal-letter-nav { position: static; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; justify-content: flex-start; }
-  .gal-letter-group { scroll-margin-top: 70px; }
+  /* 手机：字母条吸在页头下面，横向滑动，右侧渐隐提示后面还有 */
+  .gal-letter-nav {
+    position: sticky; top: calc(var(--hdr-h, 96px) + 6px);
+    flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; justify-content: flex-start;
+    padding-right: 2.2rem;
+    -webkit-mask-image: linear-gradient(90deg, #000 84%, transparent); mask-image: linear-gradient(90deg, #000 84%, transparent);
+  }
+  .gal-letter-nav::-webkit-scrollbar { display: none; }
+  .gal-letter-nav button { flex: none; min-width: 38px; min-height: 40px; font-size: 0.95rem; }
+  .gal-letter-group { scroll-margin-top: calc(var(--hdr-h, 96px) + 64px); }
   .gal-letter { font-size: 1.6rem; }
 
   .gal-grid-inner { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem; }
@@ -1311,3 +1334,6 @@
   margin-top: 1.1rem; font-size: 0.78rem; letter-spacing: 0.26em; color: var(--ink-faint);
 }
 .ch-pending-note .diamond { width: 7px; height: 7px; transform: rotate(45deg); background: color-mix(in srgb, var(--ca, var(--gold)) 70%, transparent); flex: none; }
+
+/* 日间：分组大字母描边加深，浅纸上看得清 */
+:root[data-theme="light"] .gal-letter { -webkit-text-stroke-color: rgba(128, 92, 36, 0.78); }
