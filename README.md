@@ -60,11 +60,11 @@
 | `gallery.html` | 画廊：意识形态与角色，首字母索引（可返回页首），主题配色封面 |
 | `map.html` | 平面世界地图（v22 起由代码绘制，不加载底图图片）：浅彩羊皮纸风格，地名与特殊地点可点击，地点卡含层级、下辖地点与相关角色，底部「人物关系」跳到该地点的关系页 |
 | `globe.html` | 3D 地球与 2.5D 沙盘（v23—v27）：**v28 起撤下入口**，代码保留；直接打开会转回平面地图，加 `?dev=3d` 才运行（见「平面 ⇄ 3D」） |
-| `cp.html` | CP 乱炖：浏览与投稿。站主放的官方帖在 `js/cp-data.js`；读者投稿只存在投稿人自己的浏览器 localStorage，别人看不到（弹层第一句写明），不显示浏览数 |
+| `cp.html` | CP 乱炖：只展示站主放的官方帖（`js/cp-data.js`），按图 / 文 / 图文筛选。站点没有后端，**投稿功能已撤下（2026-12）**；以后要开放投稿，需要外部表单或后端 |
 | `cp-view.html` | CP 帖子详情页：同一标签打开，有站点页头；从列表进来时「返回」退回列表 |
 | `relations.html` | 人物关系（v28 正式上线，主导航「关系」）：按地点看角色与关系，相册风 |
 | `forum.html` | 讨论区 |
-| `search.html` | 站内搜索：思潮释义、角色人设与资料（含思潮名、身份、属地）、地点志、CP（官方帖 + 本机投稿）、讨论区；标题命中排前；关键词与范围写进网址（`?q=&scope=`） |
+| `search.html` | 站内搜索：思潮释义、角色人设与资料（含思潮名、身份、属地）、地点志、CP 官方帖、讨论区；标题命中排前；关键词与范围写进网址（`?q=&scope=`） |
 
 ### 目录结构
 ```
@@ -303,7 +303,7 @@ ynxz/
 - 本站无需安装构建依赖；临时检查工具用完清掉 `node_modules`、`.npmcache`，勿进仓库（已有 `.gitignore` 兜底）。
 - 地图卡片介绍单一来源：地点志已收录的地点一律读 `locations-data.js`；`map-data.js` 只保留地点志**没有**的地点的 desc（当前为空）。
 - 地图与3D版本：`css/map-view.css v10`、`js/atlas-data.js v1`、`js/atlas.js v5`、`js/map-view.js v13`、`js/place-ui.js v5`；`js/globe/app.js v27`。`js/globe/` 下各模块之间的相对导入**统一写同一个 `?v=`（当前 27）**：浏览器按完整网址区分模块，混用版本会把 `kit.js` 等加载两份，沙盘的共享 uniform 随之失效。星球贴图另用 `app.js` 里的 `?v=2`，重新烘焙后要一起升。
-- 当前版本指针：`style.css v28`、`gallery.css v59`、`gallery.js v86`、`papers.css v1`、`papers.js v1`、`relations.css v6`、`relations.js v7`、`relations-data.js v3`、`gallery-data.js v127`、`versions-data.js v6`、`locations-data.js v29`、`map-data.js v25`、`map-view.css v11`、`atlas.js v6`、`map-view.js v14`、`place-ui.js v6`、`cp.css v4`、`cp.js v8`、`cp-data.js v1`、`search.js v5`、`main.js v1`、`theme.js v2`。页面 `<meta name="site-release">` 与导航链接的 `?release=` 统一为 23，首页页脚显示「版本 23」。**同一文件在所有页面的 `?v=` 指针必须一致**（曾出现 search.html 把 gallery-data 停在 v12，导致搜索页读旧缓存）。
+- 当前版本指针：`style.css v28`、`gallery.css v59`、`gallery.js v86`、`papers.css v1`、`papers.js v1`、`relations.css v6`、`relations.js v7`、`relations-data.js v3`、`gallery-data.js v127`、`versions-data.js v6`、`locations-data.js v29`、`map-data.js v25`、`map-view.css v11`、`atlas.js v6`、`map-view.js v14`、`place-ui.js v6`、`cp.css v5`、`cp.js v9`、`cp-data.js v1`、`search.js v6`、`main.js v1`、`theme.js v2`。页面 `<meta name="site-release">` 与导航链接的 `?release=` 统一为 23，首页页脚显示「版本 23」。**同一文件在所有页面的 `?v=` 指针必须一致**（曾出现 search.html 把 gallery-data 停在 v12，导致搜索页读旧缓存）。
 
 ---
 
@@ -328,6 +328,7 @@ ynxz/
 - **心灵主义释义复核**：明确本条目采用形而上学用法，并与心灵哲学 / 心理学中强调内在心理状态具有解释或因果作用的用法、以及舞台 mentalism 区分；参考 Stanford Encyclopedia of Philosophy《Idealism》[1](https://plato.stanford.edu/entries/idealism/) 和 Burgos、Killeen 对 mentalism 用法争议的综述 [2](https://pmc.ncbi.nlm.nih.gov/articles/PMC6701732/)。相对主义与自然主义的概念边界另参考 SEP [3](https://plato.stanford.edu/entries/relativism/) [4](https://plato.stanford.edu/entries/naturalism/)。
 - **本轮交付方式（2026-10-14）**：S—Z 的年龄、身份与正文作为修订稿提交 PR 审阅，暂不自动合并。旧批次的“文件草稿／待审”措辞是各自当时的状态，不代表当前仍未合并。
 - **当前内容数量**：136 位角色均有非空正文；早期的“剩余17人／已写122人”统计已过时，不作为当前缺稿清单。多数占位国仍无介绍；其他批次的设定与配色仍可继续复核。
+- **撤下 CP 投稿（2026-12-03，站主决定）**：站点没有后端，投稿只能存在投稿人自己的浏览器里、别人看不到，所以把投稿按钮、投稿弹层、图片压缩与 localStorage 读写都删掉；CP 页、帖子详情页和搜索只读 `js/cp-data.js` 里的官方帖。以前在某台设备上投过的稿件不再显示（浏览器里残留的旧数据没有主动清除）。`cp.js` v9、`cp.css` v5（删去投稿、弹层、灯箱的无用样式）、`search.js` v6。
 - **两份外部审查报告的整合修复（2026-12-03）**：站主提供了两份对线上 `1ee532f` 的审查（无头浏览器实测 + 读源码），逐条对照代码复现后按站主决定处理：角色名里的现实姓氏不改；首页声明措辞不改；其余按下列修复。
   - 导航与返回：手机页头吸顶恢复（`html` 已 `overflow-x: clip` 时 `body` 不再 `hidden`，否则 body 自成滚动容器、sticky 失效）。画廊每条历史记录带深度 `d`，从地图 / 关系 / 搜索等站内页直接打开人设时，左下按钮写「返回地图 / 返回关系…」并真的退回原页；直接打开链接时关详情并替换当前记录，不再制造后退回环。地点志浮层打开时记一条历史，手机返回键 / 侧滑只关浮层；从浮层点进别的角色时替换那条记录。地图从「未选中」到选中地点时记一条历史，返回键先关地点卡。画廊「思潮 / 角色」页签写进网址，列表滚动位置存会话，中途刷新回到原处。
   - 画廊：卡片改成真链接（可长按复制、新标签打开），角色卡在触屏上一次点击就进人设（思潮名常驻卡图底部）；地点链接补 `href`。手机字母条吸在页头下面、横滑、右侧渐隐；返回键 44px 并显示去向，日间配浅色。同一字母内按拼音排序；思潮卡角标只在两位及以上角色时显示，写「N 位角色」；思潮释义字号与人设接近、每行约三四十字；分组字母日间加深。手机地点志浮层在羊皮纸 / 账本纸上让开红色栏线。

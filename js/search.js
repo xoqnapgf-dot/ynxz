@@ -1,6 +1,6 @@
 /* ============================================================
    意拟小站 · 站内搜索
-   检索本站自身内容：画廊（思潮释义、角色人设与资料）/ 地点志 / CP乱炖（官方帖 + 本机投稿）/ 讨论区
+   检索本站自身内容：画廊（思潮释义、角色人设与资料）/ 地点志 / CP乱炖（官方帖）/ 讨论区
    数据源：js/gallery-data.js、js/locations-data.js、js/cp-data.js，以及各板块共用的 localStorage 键
    ============================================================ */
 (function () {
@@ -13,13 +13,8 @@
       color: '#cf6a6a',
       url: 'cp.html',
       read: function () {
-        /* 官方帖（js/cp-data.js）+ 本机投稿（localStorage） */
+        /* 站主放的官方帖（js/cp-data.js）；投稿功能已撤下 */
         var arr = (typeof CP_SEED_POSTS !== 'undefined') ? CP_SEED_POSTS.slice() : [];
-        try {
-          var raw = localStorage.getItem('ynxz_cp_posts_v1');
-          var user = raw ? JSON.parse(raw) : [];
-          if (Array.isArray(user)) arr = arr.concat(user);
-        } catch (e) {}
         return arr.map(function (p) {
           return {
             id: p.id,
