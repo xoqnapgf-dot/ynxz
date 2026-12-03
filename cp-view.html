@@ -66,10 +66,6 @@
       var params = new URLSearchParams(location.search);
       var id = params.get('post');
       var posts = SEED.slice();
-      try {
-        var raw = localStorage.getItem('ynxz_cp_posts_v1');
-        if (raw) { var u = JSON.parse(raw); if (Array.isArray(u)) posts = posts.concat(u); }
-      } catch (e) {}
       var p = null;
       for (var i = 0; i < posts.length; i++) { if (posts[i].id === id) { p = posts[i]; break; } }
       var el = document.getElementById('cpw');
